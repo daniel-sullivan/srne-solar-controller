@@ -438,7 +438,7 @@ func (p *MQTTPublisher) publishControlDiscovery() {
 	availTopic := fmt.Sprintf("%s/sensor/%s/availability", p.prefix, deviceID)
 
 	// Switches
-	for _, sw := range controlSwitches {
+	for _, sw := range p.hub.ControlSwitches() {
 		configTopic := fmt.Sprintf("%s/switch/%s/%s/config", p.prefix, deviceID, sw.Key)
 		payload := map[string]any{
 			"name":               sw.Name,
@@ -453,6 +453,11 @@ func (p *MQTTPublisher) publishControlDiscovery() {
 		}
 		data, _ := json.Marshal(payload)
 		p.client.Publish(configTopic, 1, true, data)
+	}
+	if !p.hub.BatteryStandbySwitch() {
+		// An empty retained config removes the entity from Home Assistant, in
+		// case the switch was enabled before.
+		p.client.Publish(fmt.Sprintf("%s/switch/%s/%s/config", p.prefix, deviceID, batteryStandbySwitch.Key), 1, true, "")
 	}
 
 	// Numbers
@@ -658,7 +663,7 @@ func (p *MQTTPublisher) publishControlState() {
 	p.hub.InitMainsChargeCurrent(settings)
 	deviceID := "srne_system"
 
-	for _, sw := range controlSwitches {
+	for _, sw := range p.hub.ControlSwitches() {
 		topic := fmt.Sprintf("%s/switch/%s/%s/state", p.prefix, deviceID, sw.Key)
 		p.client.Publish(topic, 0, true, sw.StateFunc(settings))
 	}

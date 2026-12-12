@@ -475,8 +475,9 @@ func (ws *WebServer) handleAPIEntities(w http.ResponseWriter, _ *http.Request) {
 		sensors = append(sensors, se)
 	}
 
-	switches := make([]switchEntity, 0, len(controlSwitches))
-	for _, sw := range controlSwitches {
+	controlSwitchList := ws.hub.ControlSwitches()
+	switches := make([]switchEntity, 0, len(controlSwitchList))
+	for _, sw := range controlSwitchList {
 		state := ""
 		if settings != nil {
 			state = sw.StateFunc(settings)
