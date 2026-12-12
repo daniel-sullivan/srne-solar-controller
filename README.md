@@ -45,6 +45,8 @@ Start the add-on. Sensor and control entities appear automatically under the MQT
 
 | Entity | Type | Description |
 |---|---|---|
+| Battery to UPS Load | Switch | ON = battery feeds the UPS load, OFF = Standby (battery conserved). Writes register 0xE42A, the inverter screen's Work mode > Battery energy manage option. |
+| Battery to UPS Load | Switch | **Opt-in** (see below). ON = battery feeds the UPS load, OFF = Standby (battery conserved). Writes the undocumented register 0xE42A, the inverter screen's Work mode > Battery energy manage option. |
 | Charge from Mains | Switch | Toggle grid charging. Remembers previous charger priority and restores it on OFF. |
 | Charger Priority | Select | CSO (PV Preferred) / CUB (Mains Preferred) / SNU (Hybrid) / OSO (PV Only) |
 | Output Priority | Select | SOL (Solar First) / UTI (Utility First) / SBU (Solar, Battery, Utility) |
@@ -53,6 +55,10 @@ Start the add-on. Sensor and control entities appear automatically under the MQT
 | SOC Switch to Mains | Number | Switch to grid power below this SOC (0-100%) |
 | SOC Switch to Battery | Number | Switch back to battery above this SOC (0-100%) |
 | Battery Conditioning | Switch | Manually start or stop the staged two-inverter balance cycle when the JBD monitor is configured. |
+
+### Battery to UPS Load switch (opt-in)
+
+Set `battery_standby_switch = true` under `[server]` to add a Home Assistant switch for the inverter screen's Work mode setup > Battery energy manage option: ON is *Battery to UPS load*, OFF is *Standby*, where the battery is left alone to save charge. It writes register `0xE42A`, which is not in SRNE's protocol documents. It was found by comparing register snapshots on one inverter, so it is off by default. Writes go to the master unit only and are read back to check them. Without the setting, no such switch is created, and one left over in Home Assistant is removed.
 
 ### Web Dashboard
 
@@ -105,6 +111,7 @@ Create a `srne.toml` config file:
 poll_interval = "10s"
 web_port = 8080
 settings_refresh = "5m"
+# battery_standby_switch = true   # opt-in: adds the Battery to UPS Load switch (register 0xE42A)
 
 [[inverter]]
 host = "10.100.3.92"

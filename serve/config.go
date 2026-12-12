@@ -23,6 +23,11 @@ type ServerConfig struct {
 	PollInterval    string `toml:"poll_interval"`
 	WebPort         int    `toml:"web_port"`
 	SettingsRefresh string `toml:"settings_refresh"`
+
+	// BatteryStandbySwitch adds a "Battery to UPS Load" switch that writes the
+	// undocumented Battery energy manage register (0xE42A). Off by default,
+	// because it has only been checked on one inverter.
+	BatteryStandbySwitch bool `toml:"battery_standby_switch"`
 }
 
 // InverterConfig identifies a single Solarman dongle.

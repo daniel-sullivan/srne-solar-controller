@@ -51,6 +51,7 @@ func runServe(_ *cobra.Command, _ []string) error {
 		"mqtt", cfg.MQTT != nil,
 		"bms", cfg.BMS != nil,
 		"conditioning", cfg.Conditioning != nil,
+		"battery_standby_switch", cfg.Server.BatteryStandbySwitch,
 	)
 
 	ctx, cancel := signal.NotifyContext(context.Background(), syscall.SIGINT, syscall.SIGTERM)
@@ -60,6 +61,7 @@ func runServe(_ *cobra.Command, _ []string) error {
 
 	// Create hub and web server immediately so the UI is available during startup
 	hub := serve.NewHub(nil, pollInterval, settingsRefresh)
+	hub.SetBatteryStandbySwitch(cfg.Server.BatteryStandbySwitch)
 	webServer := serve.NewWebServer(hub, nil)
 	var bmsStore *interpack.Store
 

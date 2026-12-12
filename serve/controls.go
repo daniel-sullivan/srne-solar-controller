@@ -120,6 +120,34 @@ var controlSwitches = []controlSwitch{
 	},
 }
 
+// batteryStandbySwitch is optional: it is only exposed when
+// [server] battery_standby_switch is true (see Hub.ControlSwitches).
+var batteryStandbySwitch = controlSwitch{
+	Key:  "battery_to_ups_load",
+	Name: "Battery to UPS Load",
+	Icon: "mdi:battery-arrow-down",
+	// Backed by the undocumented Battery energy manage register (0xE42A):
+	// 1 = the battery feeds the UPS (backup) load, 0 = Standby, where the battery
+	// is left alone to conserve charge. Written to the master only and verified by
+	// reading the register back.
+	StateFunc: func(s *inverter.Settings) string {
+		if s.Inverter.BatteryToUPSLoad == 1 {
+			return "ON"
+		}
+		return "OFF"
+	},
+	CommandFunc: func(ctx context.Context, hub *Hub, payload string) error {
+		switch payload {
+		case "ON":
+			return hub.WriteSetting(ctx, "battery_to_ups_load", "1")
+		case "OFF":
+			return hub.WriteSetting(ctx, "battery_to_ups_load", "0")
+		default:
+			return fmt.Errorf("invalid switch payload: %q", payload)
+		}
+	},
+}
+
 var controlNumbers = []controlNumber{
 	{
 		Key: "stop_charge_soc", Name: "Max Charge SOC", Icon: "mdi:battery-arrow-up",
@@ -254,7 +282,7 @@ var controlTexts = []controlText{
 
 // executeControl routes a control command by key. It handles switches, numbers, selects, and texts.
 func executeControl(ctx context.Context, hub *Hub, key, value string) error {
-	if sw := findSwitch(key); sw != nil {
+	if sw := findSwitch(hub, key); sw != nil {
 		return sw.CommandFunc(ctx, hub, value)
 	}
 	if num := findNumber(key); num != nil {
@@ -278,10 +306,11 @@ func executeControl(ctx context.Context, hub *Hub, key, value string) error {
 // controlWriteTimeout is the default timeout for control write operations.
 const controlWriteTimeout = 30 * time.Second
 
-func findSwitch(key string) *controlSwitch {
-	for i := range controlSwitches {
-		if controlSwitches[i].Key == key {
-			return &controlSwitches[i]
+func findSwitch(hub *Hub, key string) *controlSwitch {
+	switches := hub.ControlSwitches()
+	for i := range switches {
+		if switches[i].Key == key {
+			return &switches[i]
 		}
 	}
 	return nil

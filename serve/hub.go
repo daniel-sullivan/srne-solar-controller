@@ -72,6 +72,9 @@ type Hub struct {
 	// charge_from_mains toggle can restore it when switched back ON.
 	prevMainsChargeCurrent     string
 	prevMainsChargeCurrentInit bool
+
+	// batteryStandbySwitch enables the optional battery_to_ups_load switch.
+	batteryStandbySwitch bool
 }
 
 // defaultMainsChargeCurrent is the V2.04 factory default for 0xE205 (60 A), used
@@ -449,4 +452,27 @@ func (h *Hub) poll(ctx context.Context) {
 			}
 		}
 	}
+}
+
+// SetBatteryStandbySwitch turns the optional Battery to UPS Load switch on or off.
+func (h *Hub) SetBatteryStandbySwitch(enabled bool) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.batteryStandbySwitch = enabled
+}
+
+// BatteryStandbySwitch reports whether the optional Battery to UPS Load switch is on.
+func (h *Hub) BatteryStandbySwitch() bool {
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+	return h.batteryStandbySwitch
+}
+
+// ControlSwitches returns the switches to expose: the standard ones, plus the
+// optional ones that the configuration has turned on.
+func (h *Hub) ControlSwitches() []controlSwitch {
+	if !h.BatteryStandbySwitch() {
+		return controlSwitches
+	}
+	return append(append([]controlSwitch{}, controlSwitches...), batteryStandbySwitch)
 }
